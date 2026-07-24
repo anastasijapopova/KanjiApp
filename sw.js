@@ -1,4 +1,4 @@
-const CACHE = 'kanji-fb-v1';
+const CACHE = 'kanji-fb-v2';
 const FILES = [
   'grid.html',
   'radicals.html',
