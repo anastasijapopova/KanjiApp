@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+  // Apply saved zoom BEFORE first paint to avoid any flash of wrong size
+  (function() {
+    var pct = parseInt(localStorage.getItem('kfb_zoom') || '100');
+    pct = Math.max(60, Math.min(200, pct));
+    var factor = pct / 100;
+    document.documentElement.style.transformOrigin = 'top left';
+    document.documentElement.style.transform = 'scale(' + factor + ')';
+    document.documentElement.style.width  = (100 / factor) + 'vw';
+    document.documentElement.style.height = (100 / factor) + 'vh';
+    document.documentElement.scrollTop = 0;
+  })();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radicals — Kanji Family Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kurenaido&family=Zen+Antique&family=Shippori+Mincho&family=Kaisei+Decol&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="radicals.css">
+</head>
+<body class="font-zen-kurenaido">
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-kanji">字</span>
+      <span class="logo-text">Kanji Family Builder</span>
+    </div>
+    <nav class="main-nav">
+      <a href="index.html"     class="nav-link">Discover</a>
+      <a href="grid.html"      class="nav-link">Kanji</a>
+      <a href="radicals.html"  class="nav-link active">Radicals</a>
+      <a href="workspace.html" class="nav-link">Workspace</a>
+    </nav>
+    <div class="level-filters" id="levelFilters">
+      <span class="filter-label">JLPT</span>
+      <label class="level-pill"><input type="checkbox" value="5" checked> N5</label>
+      <label class="level-pill"><input type="checkbox" value="4" checked> N4</label>
+      <label class="level-pill"><input type="checkbox" value="3"> N3</label>
+      <label class="level-pill"><input type="checkbox" value="2"> N2</label>
+      <label class="level-pill"><input type="checkbox" value="1"> N1</label>
+    </div>
+    <div class="header-dropdowns">
+      <div class="dropdown-wrap">
+        <button class="dropdown-btn" onclick="toggleDropdown('radSortDrop')">
+          <span id="radSortLabel">Sort: Kanji count</span><span class="dd-arrow">▾</span>
+        </button>
+        <div class="dropdown-menu" id="radSortDrop">
+          <div class="dd-item active" data-sort="count"   onclick="setRadSort('count','Kanji count',this)">Kanji count</div>
+          <div class="dd-item"        data-sort="strokes" onclick="setRadSort('strokes','Stroke count',this)">Stroke count</div>
+          <div class="dd-item"        data-sort="alpha"   onclick="setRadSort('alpha','A–Z',this)">A–Z by name</div>
+        </div>
+      </div>
+      <div class="dropdown-wrap">
+        <button class="dropdown-btn" onclick="toggleDropdown('radGroupDrop')">
+          <span id="radGroupLabel">Group by: None</span><span class="dd-arrow">▾</span>
+        </button>
+        <div class="dropdown-menu" id="radGroupDrop">
+          <div class="dd-item active" data-group="none"     onclick="setRadGroup('none','None',this)">None</div>
+          <div class="dd-item"        data-group="position" onclick="setRadGroup('position','Position',this)">Position (hen, tsukuri…)</div>
+        </div>
+      </div>
+      <div class="dropdown-wrap">
+        <button class="dropdown-btn" onclick="toggleDropdown('radKanjiModeDrop')">
+          <span id="radKanjiModeLabel">Show: Dictionary radical</span><span class="dd-arrow">▾</span>
+        </button>
+        <div class="dropdown-menu" id="radKanjiModeDrop">
+          <div class="dd-item active" data-mode="strict" onclick="setRadKanjiMode('strict','Dictionary radical',this)">Dictionary radical only</div>
+          <div class="dd-item"        data-mode="both"   onclick="setRadKanjiMode('both','Dictionary + related',this)">Dictionary + visually related</div>
+        </div>
+      </div>
+    </div>
+    <div class="header-stats" id="headerStats"></div>
+    <button class="settings-btn" onclick="toggleSettings()" title="Settings">⚙</button>
+  </div>
+</header>
+
+<div class="rad-page">
+
+  <!-- Left: radical grid -->
+  <div class="rad-grid-area">
+    <!-- Search bar -->
+    <div class="grid-search-bar">
+      <span class="grid-search-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </span>
+      <input type="text" id="radSearch" class="grid-search-input"
+        placeholder="Search radicals by name…"
+        oninput="runRadSearch(this.value)"
+        onkeydown="if(event.key==='Escape'){clearRadSearch();this.blur()}"
+        autocomplete="off">
+      <button class="grid-search-clear" id="radSearchClear" onclick="clearRadSearch()" style="display:none">✕ Clear</button>
+      <span class="grid-search-hint" id="radSearchHint"></span>
+    </div>
+
+    <div class="rad-grid" id="radGrid"></div>
+  </div>
+
+  <div class="resize-handle resize-handle-left" id="radResizeHandle"></div>
+  <!-- Right: kanji panel (hidden until radical clicked) -->
+  <div class="rad-kanji-panel" id="radKanjiPanel">
+    <div class="rkp-placeholder">
+      <div class="rkp-placeholder-icon">部</div>
+      <div class="rkp-placeholder-text">Click a radical to see its kanji</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Settings panel -->
+<div class="settings-overlay" id="settingsOverlay" onclick="if(event.target===this)toggleSettings()"></div>
+<div class="settings-panel" id="settingsPanel">
+  <div class="settings-header">
+    <span class="settings-title">Settings</span>
+    <button class="settings-close" onclick="toggleSettings()">✕</button>
+  </div>
+  <div class="settings-section">
+    <div class="settings-section-label">Page zoom</div>
+    <div class="settings-zoom-row">
+      <button class="zoom-btn" onclick="adjustZoom(-10)">−</button>
+      <span class="zoom-value" id="zoomValue">100%</span>
+      <button class="zoom-btn" onclick="adjustZoom(10)">+</button>
+      <button class="zoom-reset" onclick="setZoom(100)">Reset</button>
+    </div>
+  </div>
+  <div class="settings-section">
+    <div class="settings-section-label">Theme</div>
+    <div class="settings-row">
+      <button class="theme-btn active" id="themeLight" onclick="setTheme('light')">☀ Light</button>
+      <button class="theme-btn" id="themeDark"  onclick="setTheme('dark')">☾ Dark</button>
+      <button class="theme-btn" id="themeAuto"  onclick="setTheme('auto')">Auto</button>
+    </div>
+  </div>
+  <div class="settings-section">
+    <div class="settings-section-label">Kanji font</div>
+    <div class="settings-font-row">
+      <select class="settings-font-select" id="settingsFontSelect" onchange="setFont(this.value)">
+        <option value="zen-kurenaido">Handwritten — Zen Kurenaido</option>
+        <option value="zen-antique">Antique — Zen Antique</option>
+        <option value="shippori-mincho">Mincho — Shippori Mincho</option>
+        <option value="kaisei-decol">Kaisei — Kaisei Decol</option>
+        <option value="system">System — Default serif</option>
+      </select>
+      <span class="settings-font-preview" id="settingsFontPreview">字</span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="kanji_jlpt.js"></script>
+<script src="radical_data.js"></script>
+<script src="kanji_examples.js"></script>
+<script src="kanji_meanings.js"></script>
+<script src="shared.js"></script>
+<script src="radicals.js"></script>
+
+<div class="inspect-overlay" id="inspectOverlay" onclick="closeInspect(event)">
+  <div class="inspect-card">
+    <button class="inspect-close" onclick="closeInspectBtn()">✕</button>
+
+    <div class="inspect-hero">
+      <div class="inspect-kanji" id="inspectKanji"></div>
+      <div class="inspect-hero-right">
+        <div class="inspect-meaning" id="inspectMeaning"></div>
+        <div class="inspect-readings" id="inspectReadings"></div>
+        <div class="inspect-meta" id="inspectMeta"></div>
+      </div>
+    </div>
+
+    <div class="inspect-section" id="inspectAllMeaningsSection">
+      <div class="inspect-section-label">All meanings</div>
+      <div id="inspectAllMeanings"></div>
+    </div>
+
+    <div class="inspect-section" id="inspectAllReadingsSection">
+      <div class="inspect-section-label">Readings</div>
+      <div id="inspectAllReadings"></div>
+    </div>
+
+    <div class="inspect-section" id="inspectRadicalsSection">
+      <div class="inspect-section-label">Radicals in this kanji</div>
+      <div id="inspectRadicals"></div>
+    </div>
+
+    <div class="inspect-section" id="inspectExamplesSection">
+      <div class="inspect-section-label">Example words</div>
+      <div id="inspectExamples"></div>
+    </div>
+
+    <div class="inspect-section">
+      <div class="inspect-section-label">Related kanji <span style="font-weight:400;color:var(--ink-soft)">(shared radicals)</span></div>
+      <div class="inspect-related" id="inspectRelated"></div>
+    </div>
+
+    <!-- Family actions -->
+    <div id="inspectFamilyRow"></div>
+  </div>
+</div>
+</body>
+</html>

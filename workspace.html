@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+  // Apply saved zoom BEFORE first paint to avoid any flash of wrong size
+  (function() {
+    var pct = parseInt(localStorage.getItem('kfb_zoom') || '100');
+    pct = Math.max(60, Math.min(200, pct));
+    var factor = pct / 100;
+    document.documentElement.style.transformOrigin = 'top left';
+    document.documentElement.style.transform = 'scale(' + factor + ')';
+    document.documentElement.style.width  = (100 / factor) + 'vw';
+    document.documentElement.style.height = (100 / factor) + 'vh';
+    document.documentElement.scrollTop = 0;
+  })();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workspace — Kanji Family Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kurenaido&family=Zen+Antique&family=Shippori+Mincho&family=Kaisei+Decol&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="workspace.css">
+</head>
+<body class="font-zen-kurenaido">
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-kanji">字</span>
+      <span class="logo-text">Kanji Family Builder</span>
+    </div>
+    <nav class="main-nav">
+      <a href="index.html" class="nav-link">Discover</a>
+      <a href="grid.html" class="nav-link">Kanji</a>
+      <a href="radicals.html" class="nav-link">Radicals</a>
+      <a href="workspace.html" class="nav-link active">Workspace</a>
+    </nav>
+
+    <button class="settings-btn" onclick="toggleSettings()" title="Settings">⚙</button>
+    <div class="header-stats" id="headerStats"></div>
+  </div>
+</header>
+
+<div class="workspace-page">
+  <!-- Left: family picker -->
+  <div class="ws-sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Families</span>
+      <span class="sidebar-hint">Click to open in workspace</span>
+    </div>
+    <div class="family-picker" id="familyPicker">
+      <div class="no-families-msg">No saved families yet.<br>Go to Discover to create some.</div>
+    </div>
+  </div>
+
+  <!-- Right: workspace tabs -->
+  <div class="ws-main" id="wsMain">
+    <div class="ws-placeholder">
+      <div class="placeholder-icon">作</div>
+      <div class="placeholder-text">Select a family from the left to start working</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="kanji_jlpt.js"></script>
+<script src="shared.js"></script>
+<script src="workspace.js"></script>
+
+  <!-- Settings panel (shared across pages) -->
+  <div class="settings-overlay" id="settingsOverlay" onclick="if(event.target===this)toggleSettings()"></div>
+  <div class="settings-panel" id="settingsPanel">
+    <div class="settings-header">
+      <span class="settings-title">Settings</span>
+      <button class="settings-close" onclick="toggleSettings()">✕</button>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Page zoom</div>
+      <div class="settings-zoom-row">
+        <button class="zoom-btn" onclick="adjustZoom(-10)">−</button>
+        <span class="zoom-value" id="zoomValue">100%</span>
+        <button class="zoom-btn" onclick="adjustZoom(10)">+</button>
+        <button class="zoom-reset" onclick="setZoom(100)">Reset</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Theme</div>
+      <div class="settings-row">
+        <button class="theme-btn active" id="themeLight" onclick="setTheme('light')">☀ Light</button>
+        <button class="theme-btn" id="themeDark"  onclick="setTheme('dark')">☾ Dark</button>
+        <button class="theme-btn" id="themeAuto"  onclick="setTheme('auto')">Auto</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Kanji font</div>
+      <div class="settings-font-row">
+        <select class="settings-font-select" id="settingsFontSelect" onchange="setFont(this.value)">
+          <option value="zen-kurenaido">Handwritten — Zen Kurenaido</option>
+          <option value="zen-antique">Antique — Zen Antique</option>
+          <option value="shippori-mincho">Mincho — Shippori Mincho</option>
+          <option value="kaisei-decol">Kaisei — Kaisei Decol</option>
+          <option value="system">System — Default serif</option>
+        </select>
+        <span class="settings-font-preview" id="settingsFontPreview">字</span>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Data</div>
+      <button class="settings-action-btn" onclick="exportFamilies();toggleSettings()">⬇ Export families as JSON</button>
+    </div>
+  </div>
+</body>
+</html>

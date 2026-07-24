@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+  // Apply saved zoom BEFORE first paint to avoid any flash of wrong size
+  (function() {
+    var pct = parseInt(localStorage.getItem('kfb_zoom') || '100');
+    pct = Math.max(60, Math.min(200, pct));
+    var factor = pct / 100;
+    document.documentElement.style.transformOrigin = 'top left';
+    document.documentElement.style.transform = 'scale(' + factor + ')';
+    document.documentElement.style.width  = (100 / factor) + 'vw';
+    document.documentElement.style.height = (100 / factor) + 'vh';
+    document.documentElement.scrollTop = 0;
+  })();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kanji Grid — Family Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kurenaido&family=Zen+Antique&family=Shippori+Mincho&family=Kaisei+Decol&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="grid.css">
+</head>
+<body class="font-zen-kurenaido">
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-kanji">字</span>
+      <span class="logo-text">Kanji Family Builder</span>
+    </div>
+    <nav class="main-nav">
+      <a href="index.html" class="nav-link">Discover</a>
+      <a href="grid.html" class="nav-link active">Kanji</a>
+      <a href="radicals.html"  class="nav-link">Radicals</a>
+      <a href="workspace.html" class="nav-link">Workspace</a>
+    </nav>
+    <div class="level-filters" id="levelFilters">
+      <span class="filter-label">JLPT</span>
+      <label class="level-pill"><input type="checkbox" value="5" checked> N5</label>
+      <label class="level-pill"><input type="checkbox" value="4"> N4</label>
+      <label class="level-pill"><input type="checkbox" value="3"> N3</label>
+      <label class="level-pill"><input type="checkbox" value="2"> N2</label>
+      <label class="level-pill"><input type="checkbox" value="1"> N1</label>
+    </div>
+    <div class="header-dropdowns">
+      <div class="dropdown-wrap">
+        <button class="dropdown-btn" onclick="toggleDropdown('filterDrop')">
+          <span id="filterLabel">Filter: All</span><span class="dd-arrow">▾</span>
+        </button>
+        <div class="dropdown-menu" id="filterDrop">
+          <div class="dd-item active" data-value="all"       onclick="setFilter('all','All')">All kanji</div>
+          <div class="dd-item"        data-value="ungrouped" onclick="setFilter('ungrouped','Ungrouped')">Ungrouped only</div>
+          <div class="dd-item"        data-value="infamily"  onclick="setFilter('infamily','In family')">In a family</div>
+        </div>
+      </div>
+      <div class="dropdown-wrap">
+        <button class="dropdown-btn" onclick="toggleDropdown('sortDrop')">
+          <span id="sortLabel">Sort: Default</span><span class="dd-arrow">▾</span>
+        </button>
+        <div class="dropdown-menu" id="sortDrop">
+          <div class="dd-item active" data-value="default" onclick="setSort('default','Default')">Default order</div>
+          <div class="dd-item"        data-value="family"  onclick="setSort('family','By family')">By family</div>
+          <div class="dd-item"        data-value="manual"  onclick="setSort('manual','Manual ✎')">Manual reorder</div>
+        </div>
+      </div>
+      <div class="dropdown-wrap">
+        <button class="dropdown-btn" onclick="toggleDropdown('groupDrop')">
+          <span id="groupLabel">Group by: None</span><span class="dd-arrow">▾</span>
+        </button>
+        <div class="dropdown-menu" id="groupDrop">
+          <div class="dd-item active" data-value="none"    onclick="setGroup('none','None')">No grouping</div>
+          <div class="dd-item"        data-value="family"  onclick="setGroup('family','Family')">By family</div>
+          <div class="dd-item"        data-value="radical" onclick="setGroup('radical','Radical')">By radical</div>
+          <div class="dd-item"        data-value="strokes" onclick="setGroup('strokes','Stroke count')">By stroke count</div>
+        </div>
+      </div>
+
+    </div>
+    <div class="header-stats" id="headerStats"></div>
+    <button class="settings-btn" onclick="toggleSettings()" title="Settings">⚙</button>
+  </div>
+</header>
+
+<div class="grid-page">
+  <div class="grid-area">
+    <div class="grid-search-bar">
+      <span class="grid-search-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </span>
+      <input type="text" id="headerSearch" class="grid-search-input"
+        placeholder="Search by kanji (水), meaning (water), reading (みず), or radical name (Sun)…"
+        oninput="runSearch(this.value)"
+        onkeydown="if(event.key==='Escape'){clearSearch();this.blur()}"
+        autocomplete="off">
+      <button class="grid-search-clear" id="headerSearchClear" onclick="clearSearch()" style="display:none">✕ Clear</button>
+      <span class="grid-search-hint" id="gridSearchHint"></span>
+    </div>
+    <div class="kanji-grid" id="kanjiGrid"></div>
+  </div>
+  <div class="resize-handle" id="familiesResizeHandle"></div>
+  <div class="families-sidebar" id="familiesSidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Families</span>
+      <div class="sidebar-dropdown-row">
+        <div class="dropdown-wrap">
+          <button class="dropdown-btn" onclick="toggleDropdown('familyOrderDrop')">
+            <span id="familyOrderLabel">Order: Created</span><span class="dd-arrow">▾</span>
+          </button>
+          <div class="dropdown-menu" id="familyOrderDrop">
+            <div class="dd-item active" data-value="created" onclick="setFamilyOrder('created','Created')">Time created</div>
+            <div class="dd-item"        data-value="name"    onclick="setFamilyOrder('name','Name')">Name (A–Z)</div>
+            <div class="dd-item"        data-value="count"   onclick="setFamilyOrder('count','Kanji count')">Kanji count</div>
+            <div class="dd-item"        data-value="manual"  onclick="setFamilyOrder('manual','Manual')">Manual (drag to reorder)</div>
+          </div>
+        </div>
+        <div class="dropdown-wrap">
+          <button class="dropdown-btn" onclick="toggleDropdown('memberSortDrop')">
+            <span id="memberSortLabel">Sort: Default</span><span class="dd-arrow">▾</span>
+          </button>
+          <div class="dropdown-menu" id="memberSortDrop">
+            <div class="dd-item active" data-value="default" onclick="setGlobalMemberSort('default','Default')">Default order</div>
+            <div class="dd-item"        data-value="alpha"   onclick="setGlobalMemberSort('alpha','A–Z')">A–Z</div>
+            <div class="dd-item"        data-value="strokes" onclick="setGlobalMemberSort('strokes','Stroke count')">Stroke count</div>
+          </div>
+        </div>
+      </div>
+      <span class="sidebar-hint">Drop to add · click to view</span>
+    </div>
+    <div class="family-bubbles" id="familyBubbles"></div>
+
+  </div>
+</div>
+
+<div class="inspect-overlay" id="inspectOverlay" onclick="closeInspect(event)">
+  <div class="inspect-card">
+    <button class="inspect-close" onclick="closeInspectBtn()">✕</button>
+
+    <!-- Hero kanji + core info -->
+    <div class="inspect-hero">
+      <div class="inspect-kanji" id="inspectKanji"></div>
+      <div class="inspect-hero-right">
+        <div class="inspect-meaning" id="inspectMeaning"></div>
+        <div class="inspect-readings" id="inspectReadings"></div>
+        <div class="inspect-meta" id="inspectMeta"></div>
+      </div>
+    </div>
+
+    <!-- All meanings -->
+    <div class="inspect-section" id="inspectAllMeaningsSection">
+      <div class="inspect-section-label">All meanings</div>
+      <div id="inspectAllMeanings"></div>
+    </div>
+
+    <!-- All readings -->
+    <div class="inspect-section" id="inspectAllReadingsSection">
+      <div class="inspect-section-label">Readings</div>
+      <div id="inspectAllReadings"></div>
+    </div>
+
+    <!-- Radicals -->
+    <div class="inspect-section" id="inspectRadicalsSection">
+      <div class="inspect-section-label">Radicals in this kanji</div>
+      <div id="inspectRadicals"></div>
+    </div>
+
+    <!-- Example words -->
+    <div class="inspect-section" id="inspectExamplesSection">
+      <div class="inspect-section-label">Example words</div>
+      <div id="inspectExamples"></div>
+    </div>
+
+    <!-- Related kanji -->
+    <div class="inspect-section">
+      <div class="inspect-section-label">Related kanji <span style="font-weight:400;color:var(--ink-soft)">(shared radicals)</span></div>
+      <div class="inspect-related" id="inspectRelated"></div>
+    </div>
+
+    <!-- Family actions -->
+    <div id="inspectFamilyRow"></div>
+    <button class="btn-primary" style="width:100%;margin-top:8px" onclick="addInspectedToGrid()">Add to new family group</button>
+  </div>
+  <!-- Radical side panel (shows when clicking a radical chip) -->
+  <div class="radical-side-panel" id="radicalSidePanel" style="display:none">
+    <div class="rsp-hero">
+      <button class="rsp-close" onclick="closeRadicalPanel()">✕</button>
+      <span class="rsp-char" id="rspChar"></span>
+      <div class="rsp-info-right">
+        <span class="rsp-badge">⬡ Radical</span>
+        <div class="rsp-name" id="rspName"></div>
+        <div class="rsp-sub" id="rspSub"></div>
+      </div>
+    </div>
+    <div class="rsp-body" id="rspBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="kanji_jlpt.js"></script>
+<script src="radical_data.js"></script>
+<script src="kanji_examples.js"></script>
+<script src="kanji_meanings.js"></script>
+<script src="shared.js"></script>
+<script src="grid.js"></script>
+
+  <!-- Settings panel (shared across pages) -->
+  <div class="settings-overlay" id="settingsOverlay" onclick="if(event.target===this)toggleSettings()"></div>
+  <div class="settings-panel" id="settingsPanel">
+    <div class="settings-header">
+      <span class="settings-title">Settings</span>
+      <button class="settings-close" onclick="toggleSettings()">✕</button>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Page zoom</div>
+      <div class="settings-zoom-row">
+        <button class="zoom-btn" onclick="adjustZoom(-10)">−</button>
+        <span class="zoom-value" id="zoomValue">100%</span>
+        <button class="zoom-btn" onclick="adjustZoom(10)">+</button>
+        <button class="zoom-reset" onclick="setZoom(100)">Reset</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Theme</div>
+      <div class="settings-row">
+        <button class="theme-btn active" id="themeLight" onclick="setTheme('light')">☀ Light</button>
+        <button class="theme-btn" id="themeDark"  onclick="setTheme('dark')">☾ Dark</button>
+        <button class="theme-btn" id="themeAuto"  onclick="setTheme('auto')">Auto</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Kanji font</div>
+      <div class="settings-font-row">
+        <select class="settings-font-select" id="settingsFontSelect" onchange="setFont(this.value)">
+          <option value="zen-kurenaido">Handwritten — Zen Kurenaido</option>
+          <option value="zen-antique">Antique — Zen Antique</option>
+          <option value="shippori-mincho">Mincho — Shippori Mincho</option>
+          <option value="kaisei-decol">Kaisei — Kaisei Decol</option>
+          <option value="system">System — Default serif</option>
+        </select>
+        <span class="settings-font-preview" id="settingsFontPreview">字</span>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Data</div>
+      <button class="settings-action-btn" onclick="exportFamilies();toggleSettings()">⬇ Export families as JSON</button>
+      <button class="settings-action-btn settings-danger" onclick="if(confirm('Clear all families?'))clearWorkspace();toggleSettings()">✕ Clear all families</button>
+    </div>
+  </div>
+</body>
+</html>

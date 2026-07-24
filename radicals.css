@@ -1,0 +1,311 @@
+/* ── Radicals page — 125% scale ── */
+.rad-page {
+  display: flex;
+  flex-direction: row;
+  height: calc(100vh - 56px);
+  overflow: hidden;
+}
+
+/* ── Left: radical grid area ── */
+.rad-grid-area {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+  flex: 1;
+  min-width: 0;
+}
+
+/* toolbar moved to header */
+.rad-check {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px; color: var(--ink-soft); cursor: pointer; user-select: none;
+  margin-left: 6px;
+}
+.rad-check input { cursor: pointer; }
+
+/* The radical grid */
+.rad-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-content: flex-start;
+}
+
+/* ── Radical cell — 125% of original ── */
+.rad-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 110px;
+  height: 122px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-md);
+  background: var(--bg);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color .14s, background .14s, transform .1s, box-shadow .1s;
+  flex-shrink: 0;
+  gap: 5px;
+  position: relative;
+}
+.rad-cell:hover {
+  border-color: var(--radical-mid);
+  background: var(--radical-bg);
+  transform: translateY(-2px);
+  box-shadow: 0 3px 12px rgba(0,0,0,.09);
+}
+.rad-cell.active {
+  border-color: var(--radical);
+  background: var(--radical-bg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--radical) 20%, transparent);
+}
+.rad-cell.no-char { opacity: .65; }
+
+/* 125%: char 38→47px, name 10→13px, count 9→11px */
+.rad-cell-char {
+  font-family: var(--font-ja);
+  font-size: 47px;
+  color: var(--radical);
+  line-height: 1;
+}
+.rad-cell-nochar {
+  font-size: 13px;
+  color: var(--radical-mid);
+  font-style: italic;
+  text-align: center;
+  padding: 0 6px;
+  line-height: 1.3;
+}
+.rad-cell-name {
+  font-size: 12px;
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-align: center;
+  max-width: 102px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rad-cell-count {
+  font-size: 11px;
+  color: var(--radical);
+  background: var(--radical-bg);
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.rad-cell.search-match { border-color: var(--accent-mid); background: var(--accent-bg); }
+.rad-cell.search-match .rad-cell-char  { color: var(--accent); }
+.rad-cell.search-match .rad-cell-count { color: var(--accent); background: var(--accent-bg); }
+
+/* ── Right: kanji panel — 125% ── */
+.rad-kanji-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  overflow: hidden;
+  width: 420px;
+  min-width: 240px;
+  flex-shrink: 0;
+}
+.rkp-placeholder {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; height: 100%; gap: 16px; color: var(--ink-soft);
+}
+.rkp-placeholder-icon {
+  font-family: var(--font-ja);
+  font-size: 100px;
+  opacity: .18;
+  color: var(--radical);
+}
+.rkp-placeholder-text { font-size: 17px; font-style: italic; }
+
+/* Panel header */
+.rkp-header {
+  display: flex; align-items: center; gap: 16px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0; background: var(--surface);
+}
+/* 125%: char 52→65px */
+.rkp-char { font-family: var(--font-ja); font-size: 65px; color: var(--radical); line-height: 1; flex-shrink: 0; }
+.rkp-info { flex: 1; }
+/* 125%: name 18→22px, sub 12→15px */
+.rkp-name { font-size: 22px; font-weight: 700; color: var(--ink); }
+.rkp-sub  { font-size: 15px; color: var(--ink-soft); margin-top: 4px; }
+.rkp-nochar-badge { font-size: 12px; padding: 2px 9px; border-radius: 5px; background: var(--surface2); color: var(--ink-soft); font-style: italic; }
+
+/* Body */
+.rkp-body { flex: 1; overflow-y: auto; padding: 16px 18px; }
+.rkp-level-group { margin-bottom: 18px; }
+.rkp-level-label {
+  font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--accent); background: var(--accent-bg); padding: 2px 9px;
+  border-radius: 5px; display: inline-block; margin-bottom: 10px;
+}
+
+/* Kanji cards — same size as radical cells */
+.rkp-kanji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+}
+.rkp-kanji-card {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 10px 6px 8px; border-radius: 12px; border: 1.5px solid var(--border);
+  background: var(--bg); cursor: pointer; position: relative;
+  transition: border-color .14s, background .14s, transform .1s; text-align: center; gap: 4px;
+}
+.rkp-kanji-card:hover { border-color: var(--accent-mid); background: var(--accent-bg); transform: translateY(-1px); }
+.rkp-kanji-card.in-family { border-color: var(--accent-mid); }
+/* 125%: kanji 28→35px, meaning 9→11px */
+.rkp-kanji-char    { font-family: var(--font-ja); font-size: var(--rkp-kanji-size,42px); color: var(--ink); line-height: 1; }
+.rkp-kanji-meaning { font-size: var(--rkp-meaning-size,11px); color: var(--meaning); line-height: 1.3; }
+.rkp-family-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  position: absolute; top: 6px; right: 7px;
+}
+
+/* ── Inspect popup: match the Kanji page exactly ── */
+.inspect-card {
+  width: 420px !important;
+  height: calc(100vh - 96px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+/* ── Position grouping (Group by: Position) ── */
+.rad-grid.grouped {
+  display: block;
+}
+.rad-group-sep {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 18px 2px 8px;
+  border-bottom: 1.5px solid var(--border);
+  margin-bottom: 12px;
+}
+.rad-group-sep:first-child { padding-top: 2px; }
+.rad-group-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.rad-group-sub {
+  font-size: 12px;
+  color: var(--ink-soft);
+  flex: 1;
+}
+.rad-group-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--surface2);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.rad-group-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+/* ── Visually related kanji (component-based, collapsible) ── */
+.rkp-related-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1.5px dashed var(--border-md);
+  background: var(--surface2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background var(--trans), border-color var(--trans);
+}
+.rkp-related-toggle:hover { background: var(--accent-bg); border-color: var(--accent-mid); }
+.rkp-related-arrow {
+  display: inline-block;
+  font-size: 10px;
+  transition: transform .2s;
+}
+.rkp-related-toggle.open .rkp-related-arrow { transform: rotate(90deg); }
+.rkp-related-body {
+  display: none;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.rkp-related-body.open { display: block; }
+
+/* ═══════════════════════════════════════════
+   MOBILE RESPONSIVE — Radicals page
+   ═══════════════════════════════════════════ */
+@media (max-width: 768px) {
+
+  /* Stack grid and kanji panel vertically */
+  .rad-page {
+    flex-direction: column;
+    height: auto;
+    min-height: calc(100vh - 56px);
+    overflow-y: auto;
+  }
+
+  /* Grid takes full width */
+  .rad-grid-area {
+    overflow: visible;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    min-height: 45vh;
+  }
+
+  .rad-grid {
+    overflow-y: visible;
+    max-height: none;
+    padding: 10px 12px;
+  }
+
+  /* Resize handle hidden */
+  .resize-handle { display: none; }
+
+  /* Kanji panel below grid */
+  .rad-kanji-panel {
+    width: 100% !important;
+    flex: none;
+    max-height: 55vh;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    overflow-y: auto;
+  }
+
+  /* Toolbar wraps */
+  .rad-toolbar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  .header-dropdowns { flex-wrap: wrap; }
+
+  /* Rad cells smaller on phone */
+  .rad-cell { min-width: 70px; }
+  .rad-cell-char { font-size: 36px; }
+  .rad-cell-name { font-size: 10px; }
+
+  /* Inspect popup on radicals page full screen */
+  .inspect-card {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+  }
+}
