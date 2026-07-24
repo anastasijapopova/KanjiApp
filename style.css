@@ -926,4 +926,8 @@ body.font-system         { --font-ja: "Hiragino Mincho ProN","Yu Mincho",serif; 
   /* ── Dropdowns — full width ── */
   .dropdown-menu { min-width: 90vw !important; left: 5vw !important; }
 
+  /* ── Allow the page to scroll on mobile ── */
+  html { overflow: auto !important; height: auto !important; }
+  body { overflow: auto !important; height: auto !important; }
+
 }
