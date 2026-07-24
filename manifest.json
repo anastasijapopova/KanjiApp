@@ -1,0 +1,24 @@
+{
+  "name": "Kanji Family Builder",
+  "short_name": "KanjiFB",
+  "description": "Group and study Japanese kanji by family",
+  "start_url": "grid.html",
+  "display": "standalone",
+  "background_color": "#16160E",
+  "theme_color": "#16160E",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
