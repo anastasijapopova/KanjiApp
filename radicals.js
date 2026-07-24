@@ -276,6 +276,7 @@ function buildRadCell(r, lvls) {
   }
 
   cell.addEventListener('click', () => openRadical(r.n));
+  cell.addEventListener('touchend', e => { e.preventDefault(); openRadical(r.n); }, {passive: false});
   return cell;
 }
 

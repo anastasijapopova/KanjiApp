@@ -648,6 +648,7 @@ function buildKanjiCell(k, colorMap) {
       try { openInspect(k.k); }
       catch(e) { console.error('openInspect failed:', e); showToast('Error opening kanji — see console (F12)'); }
     });
+    setupTouchDrag(cell, k.k);
   }
   return cell;
 }
