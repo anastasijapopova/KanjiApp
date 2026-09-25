@@ -39,7 +39,10 @@
       <a href="index.html" class="nav-link active">Discover</a>
       <a href="grid.html" class="nav-link">Kanji</a>
       <a href="radicals.html" class="nav-link">Radicals</a>
+      <!-- Workspace hidden for now — restore by uncommenting:
       <a href="workspace.html" class="nav-link">Workspace</a>
+      -->
+      <a href="mindmap.html" class="nav-link">Mindmap</a>
     </nav>
     <div class="level-filters" id="levelFilters">
       <span class="filter-label">JLPT</span>
@@ -133,6 +136,8 @@
 <div class="toast" id="toast"></div>
 <script src="kanji_jlpt.js"></script>
 <script src="shared.js"></script>
+<script src="firebase_config.js"></script>
+<script src="sync.js"></script>
 <script src="app.js"></script>
 <script src="explorer.js"></script>
 
@@ -172,6 +177,25 @@
         </select>
         <span class="settings-font-preview" id="settingsFontPreview">字</span>
       </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Cloud sync</div>
+      <div id="syncSignedOut">
+        <p class="sync-desc">Sign in to save your data to the cloud so it's there when you switch computers.</p>
+        <input type="email" id="syncEmail" class="sync-input" placeholder="Email" autocomplete="email">
+        <input type="password" id="syncPassword" class="sync-input" placeholder="Password" autocomplete="current-password">
+        <div class="sync-btn-row">
+          <button class="settings-action-btn" onclick="syncSignIn()">Sign in</button>
+          <button class="settings-action-btn" onclick="syncSignUp()">Create account</button>
+        </div>
+        <button class="sync-link-btn" onclick="syncForgotPassword()">Forgot password?</button>
+      </div>
+      <div id="syncSignedIn" style="display:none">
+        <p class="sync-desc">Signed in as <b id="syncUserEmail"></b></p>
+        <button class="settings-action-btn" onclick="syncPushNow()">☁ Sync now</button>
+        <button class="settings-action-btn settings-danger" onclick="syncSignOut()">Sign out</button>
+      </div>
+      <div class="sync-status" id="syncStatus"></div>
     </div>
     <div class="settings-section">
       <div class="settings-section-label">Data</div>

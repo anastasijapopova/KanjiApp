@@ -6,6 +6,7 @@ const FAMILY_COLORS=['fc0','fc1','fc2','fc3','fc4','fc5','fc6','fc7','fc8','fc9'
 
 let levelKanji=[], savedFamilies=[], assignedSet=new Set(), wsFamilies=[], wsNextId=1;
 let dragChar=null, ghostEl=null, inspectedChar=null, selectedBubbleId=null;
+let touchDragChar=null, touchDragTimer=null, touchGhostEl=null, touchDragActive=false, touchStartX=0, touchStartY=0, touchDropEl=null;
 let currentFilter='all', currentSort='default', currentGroup='none', manualOrder=[], searchQuery='', globalMemberSort='default', familyOrder='created', familyManualOrder=[], familyOrderDir=1;
 
 function saveGridPrefs(){
@@ -699,6 +700,101 @@ function setupBubbleDrop(el,family){
   el.addEventListener('drop',e=>{ e.preventDefault(); el.classList.remove('drop-target'); const char=dragChar||e.dataTransfer.getData('text/plain'); if(!char) return; if(!family.members.includes(char)){ pushUndo(); wsFamilies.forEach(f=>{ if(f.id!==family.id) f.members=f.members.filter(c=>c!==char); }); family.members.push(char); rebuildAssigned(); autoSave(); } dragChar=null; renderGrid(); renderBubbles(); updateStats(); });
 }
 
+/* ── Touch drag (mobile): long-press ~300ms on a kanji cell, then drag
+   finger onto another kanji (merge into a family) or onto a family
+   bubble (add to that family). Mirrors the HTML5 DnD paths above
+   (onCellDrop / setupBubbleDrop) since touch input doesn't fire native
+   drag events on most mobile browsers. Ghost element is position:fixed,
+   so per the page-zoom note at the top of this file its coordinates
+   must be divided by getZoomFactor(). */
+function setupTouchDrag(cell, char) {
+  const LONG_PRESS_MS = 300, MOVE_CANCEL_PX = 10;
+
+  function clearHighlight() {
+    if (touchDropEl) { touchDropEl.classList.remove('drag-over','drop-target'); touchDropEl = null; }
+  }
+
+  function endDrag() {
+    clearTimeout(touchDragTimer);
+    cell.classList.remove('dragging');
+    if (touchGhostEl) { touchGhostEl.remove(); touchGhostEl = null; }
+    clearHighlight();
+    touchDragChar = null;
+    touchDragActive = false;
+  }
+
+  cell.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    touchStartX = t.clientX; touchStartY = t.clientY;
+    touchDragActive = false;
+    clearTimeout(touchDragTimer);
+    touchDragTimer = setTimeout(() => {
+      touchDragActive = true;
+      touchDragChar = char;
+      cell.classList.add('dragging');
+      const z = getZoomFactor();
+      touchGhostEl = document.createElement('div');
+      touchGhostEl.className = 'drag-ghost';
+      touchGhostEl.textContent = char;
+      touchGhostEl.style.left = (touchStartX / z) + 'px';
+      touchGhostEl.style.top = (touchStartY / z) + 'px';
+      document.body.appendChild(touchGhostEl);
+      if (navigator.vibrate) navigator.vibrate(15);
+    }, LONG_PRESS_MS);
+  }, {passive: true});
+
+  cell.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    if (!touchDragActive) {
+      if (Math.abs(t.clientX - touchStartX) > MOVE_CANCEL_PX || Math.abs(t.clientY - touchStartY) > MOVE_CANCEL_PX) {
+        clearTimeout(touchDragTimer);
+      }
+      return;
+    }
+    e.preventDefault();
+    const z = getZoomFactor();
+    if (touchGhostEl) {
+      touchGhostEl.style.left = (t.clientX / z) + 'px';
+      touchGhostEl.style.top = (t.clientY / z) + 'px';
+    }
+    const under = document.elementFromPoint(t.clientX, t.clientY);
+    const overCell = under ? under.closest('.kanji-cell') : null;
+    const overBubble = under ? under.closest('.family-bubble') : null;
+    const validCell = overCell && !overCell.classList.contains('already-saved') && overCell.dataset.char !== touchDragChar ? overCell : null;
+    const next = validCell || overBubble || null;
+    if (touchDropEl && touchDropEl !== next) clearHighlight();
+    if (next && next !== touchDropEl) {
+      next.classList.add(validCell ? 'drag-over' : 'drop-target');
+      touchDropEl = next;
+    }
+  }, {passive: false});
+
+  cell.addEventListener('touchend', () => {
+    clearTimeout(touchDragTimer);
+    if (!touchDragActive) return;
+    const drop = touchDropEl, char0 = touchDragChar;
+    endDrag();
+    if (!drop) return;
+    if (drop.classList.contains('kanji-cell')) {
+      const t = drop.dataset.char;
+      if (t && t !== char0) { mergeChars(char0, t); autoSave(); renderGrid(); renderBubbles(); updateStats(); }
+    } else if (drop.classList.contains('family-bubble')) {
+      const famId = Number(drop.dataset.famId);
+      const family = wsFamilies.find(f => f.id === famId);
+      if (family && !family.members.includes(char0)) {
+        pushUndo();
+        wsFamilies.forEach(f => { if (f.id !== family.id) f.members = f.members.filter(c => c !== char0); });
+        family.members.push(char0);
+        rebuildAssigned(); autoSave();
+        renderGrid(); renderBubbles(); updateStats();
+      }
+    }
+  });
+
+  cell.addEventListener('touchcancel', endDrag);
+}
+
 /* ── Family colour picker ── */
 let colorPickerFamId = null;
 let colorPickerEl    = null;
@@ -818,15 +914,20 @@ function renderBubbles(){
         renderBubbles();
       });
     }
-    const lvlMembers=fam.members.filter(k=>{ const d=KANJI_DATA.find(x=>x.k===k); return d&&lvls.includes(d.l); });
+    // Show every member of the family here, not just the ones matching the
+    // currently selected JLPT level(s) — a family is a family regardless of
+    // which level tab you're browsing. (Which *families* appear in this list
+    // at all is still gated by selectedLevels() below, via `lf`; this only
+    // affects the roster shown once a family qualifies.)
+    const allMembers=fam.members;
     const name=fam.name||(savedFamilies.indexOf(fam)>=0?`Family ${savedFamilies.indexOf(fam)+1}`:'Family');
     const sortedMembers = globalMemberSort === 'alpha'
-      ? [...lvlMembers].sort()
+      ? [...allMembers].sort()
       : globalMemberSort === 'strokes'
-      ? [...lvlMembers].sort((a,b)=>{ const da=KANJI_DATA.find(k=>k.k===a),db=KANJI_DATA.find(k=>k.k===b); return (da?.s||99)-(db?.s||99); })
-      : lvlMembers;
+      ? [...allMembers].sort((a,b)=>{ const da=KANJI_DATA.find(k=>k.k===a),db=KANJI_DATA.find(k=>k.k===b); return (da?.s||99)-(db?.s||99); })
+      : allMembers;
     const mHtml=sortedMembers.map(char=>{ const d=KANJI_DATA.find(k=>k.k===char); return `<div class="bubble-member" title="View ${char}" onclick="event.stopPropagation();openInspect('${char}')"><button class="bm-remove" title="Remove from family" onclick="event.stopPropagation();removeMember(${fam.id},'${char}')">✕</button><span class="bm-k">${char}</span><span class="bm-m">${(d?.m||['?'])[0]}</span></div>`; }).join('');
-    bubble.innerHTML=`<div class="bubble-header"><button class="bubble-color-btn" onclick="event.stopPropagation();openColorPicker(${fam.id},this)" title="Change colour"></button><input class="bubble-name-input" value="${name}" onchange="renameWsFamily(${fam.id},this.value)" onkeydown="if(event.key==='Enter'){renameWsFamily(${fam.id},this.value);this.blur()}" onclick="event.stopPropagation()"/><span class="bubble-count">${lvlMembers.length}</span><button class="bubble-del" onclick="event.stopPropagation();deleteWsFamily(${fam.id})">✕</button></div><div class="bubble-members">${mHtml}</div>`;
+    bubble.innerHTML=`<div class="bubble-header"><button class="bubble-color-btn" onclick="event.stopPropagation();openColorPicker(${fam.id},this)" title="Change colour"></button><input class="bubble-name-input" value="${name}" onchange="renameWsFamily(${fam.id},this.value)" onkeydown="if(event.key==='Enter'){renameWsFamily(${fam.id},this.value);this.blur()}" onclick="event.stopPropagation()"/><span class="bubble-count">${allMembers.length}</span><button class="bubble-del" onclick="event.stopPropagation();deleteWsFamily(${fam.id})">✕</button></div><div class="bubble-members">${mHtml}</div>`;
     bubble.addEventListener('click',()=>selectBubble(fam.id));
     setupBubbleDrop(bubble,fam);
     c.appendChild(bubble);

@@ -1,8 +1,21 @@
+/* Let flexbox size the page below the header instead of hardcoding
+   "100vh - 56px" — a fixed pixel guess drifts out of sync with the header's
+   *actual* rendered height (e.g. under fractional browser zoom, where sub-
+   pixel rounding can make the header render a hair taller than assumed),
+   which pushed the bottom of the radical grid below the visible window with
+   no way to scroll the rest into view. body's own height:100vh+overflow:
+   hidden (style.css) already caps the page; this just lets header take its
+   natural height and .rad-page fill whatever's left, so it can never be
+   miscalculated regardless of zoom level. header already has flex-shrink:0
+   (style.css) in anticipation of exactly this. */
+body { display: flex; flex-direction: column; }
+
 /* ── Radicals page — 125% scale ── */
 .rad-page {
   display: flex;
   flex-direction: row;
-  height: calc(100vh - 56px);
+  flex: 1;
+  min-height: 0; /* let children's own overflow:auto scroll instead of the flex item growing to fit its content */
   overflow: hidden;
 }
 
@@ -254,8 +267,12 @@
    ═══════════════════════════════════════════ */
 @media (max-width: 768px) {
 
-  /* Stack grid and kanji panel vertically */
+  /* Stack grid and kanji panel vertically. flex:none undoes the desktop
+     rule's flex:1/min-height:0 (flex:1's flex-basis:0% would otherwise
+     fight with height:auto here) so this reverts to its own intentionally
+     scrollable, taller-than-viewport sizing. */
   .rad-page {
+    flex: none;
     flex-direction: column;
     height: auto;
     min-height: calc(100vh - 56px);

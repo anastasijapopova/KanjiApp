@@ -1,4 +1,4 @@
-const CACHE = 'kanji-fb-v2';
+const CACHE = 'kanji-fb-v3';
 const FILES = [
   'grid.html',
   'radicals.html',
@@ -21,6 +21,8 @@ const FILES = [
   'manifest.json',
   'icon-192.png',
   'icon-512.png',
+  'firebase_config.js',
+  'sync.js',
 ];
 
 self.addEventListener('install', e => {

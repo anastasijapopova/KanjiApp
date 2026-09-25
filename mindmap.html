@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+  // Apply saved zoom BEFORE first paint to avoid any flash of wrong size
+  (function() {
+    var pct = parseInt(localStorage.getItem('kfb_zoom') || '100');
+    pct = Math.max(60, Math.min(200, pct));
+    var factor = pct / 100;
+    document.documentElement.style.transformOrigin = 'top left';
+    document.documentElement.style.transform = 'scale(' + factor + ')';
+    document.documentElement.style.width  = (100 / factor) + 'vw';
+    document.documentElement.style.height = (100 / factor) + 'vh';
+    document.documentElement.scrollTop = 0;
+  })();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#16160E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KanjiFB">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Mindmap — Kanji Family Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kurenaido&family=Zen+Antique&family=Shippori+Mincho&family=Kaisei+Decol&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="mindmap.css">
+</head>
+<body class="font-zen-kurenaido">
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-kanji">字</span>
+      <span class="logo-text">Kanji Family Builder</span>
+    </div>
+    <nav class="main-nav">
+      <a href="index.html" class="nav-link">Discover</a>
+      <a href="grid.html" class="nav-link">Kanji</a>
+      <a href="radicals.html" class="nav-link">Radicals</a>
+      <!-- Workspace hidden for now — restore by uncommenting:
+      <a href="workspace.html" class="nav-link">Workspace</a>
+      -->
+      <a href="mindmap.html" class="nav-link active">Mindmap</a>
+    </nav>
+    <div class="mm-toolbar">
+      <button class="btn-icon" id="mmAddBtn" onclick="toggleAddPanel()" title="Add kanji or words to the board">+ Add</button>
+      <button class="btn-icon" onclick="resetView()" title="Reset pan &amp; zoom">⤢ Reset view</button>
+      <span class="mm-zoom-readout" id="mmZoomReadout">100%</span>
+    </div>
+    <div class="header-stats" id="headerStats"></div>
+    <button class="settings-btn" onclick="toggleSettings()" title="Settings">⚙</button>
+  </div>
+</header>
+
+<div class="mindmap-page">
+  <!-- Add-kanji side panel: search + draggable/clickable results -->
+  <div class="mm-add-panel" id="mmAddPanel">
+    <div class="mm-add-header">
+      <span class="mm-add-title">Add to board</span>
+      <button class="mm-add-close" onclick="toggleAddPanel(false)">✕</button>
+    </div>
+    <div class="mm-add-tabs">
+      <button class="mm-add-tab active" id="mmTabKanji" onclick="setAddMode('kanji')">Kanji</button>
+      <button class="mm-add-tab" id="mmTabWord" onclick="setAddMode('word')">Words</button>
+      <button class="mm-add-tab" id="mmTabFamily" onclick="setAddMode('family')">Families</button>
+    </div>
+    <div class="mm-add-search-bar">
+      <input type="text" id="mmSearchInput" class="mm-add-search-input"
+        placeholder="Search kanji, meaning, or reading…"
+        oninput="renderAddResults(this.value)"
+        onkeydown="if(event.key==='Escape'){this.value='';renderAddResults('');this.blur()}"
+        autocomplete="off">
+    </div>
+    <div class="mm-add-hint" id="mmAddHint">Click a kanji to drop it on the board, or drag it onto the board.</div>
+    <div class="mm-add-body" id="mmAddBody">
+      <div class="mm-add-results" id="mmAddResults"></div>
+      <div class="mm-add-custom" id="mmAddCustom" style="display:none">
+        <div class="mm-add-custom-title">Not in the dictionary? Combine your own word — type the kanji together (e.g. 今日), an optional reading, and an optional meaning.</div>
+        <input type="text" id="mmCustomWord" class="mm-add-search-input" placeholder="Word — e.g. 今日"
+          onkeydown="if(event.key==='Enter'){addCustomWord()}" autocomplete="off">
+        <input type="text" id="mmCustomReading" class="mm-add-search-input" placeholder="Reading (optional) — e.g. きょう"
+          onkeydown="if(event.key==='Enter'){addCustomWord()}" autocomplete="off">
+        <input type="text" id="mmCustomMeaning" class="mm-add-search-input" placeholder="Meaning (optional) — e.g. today"
+          onkeydown="if(event.key==='Enter'){addCustomWord()}" autocomplete="off">
+        <button class="btn-primary" style="width:100%" onclick="addCustomWord()">+ Add word to board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Infinite pan/zoom board -->
+  <div class="mm-viewport" id="mmViewport">
+    <div class="mm-world" id="mmWorld">
+      <svg class="mm-edges" id="mmEdgesSvg"></svg>
+      <div class="mm-nodes" id="mmNodesLayer"></div>
+    </div>
+    <div class="mm-empty-hint" id="mmEmptyHint">
+      <div class="mm-empty-icon">図</div>
+      <div>Your board is empty — click <strong>+ Add</strong> to place your first kanji or word (or drop in a whole family from the Families tab), then drag from its edge to another node to connect them.<br>Tip: shift-click nodes (or shift-drag an empty area) to select several, then drag any of them to move the group together.</div>
+    </div>
+  </div>
+</div>
+
+<div class="inspect-overlay" id="inspectOverlay" onclick="closeInspect(event)">
+  <div class="inspect-card">
+    <button class="inspect-close" onclick="closeInspectBtn()">✕</button>
+
+    <!-- Hero kanji + core info -->
+    <div class="inspect-hero">
+      <div class="inspect-kanji" id="inspectKanji"></div>
+      <div class="inspect-hero-right">
+        <div class="inspect-meaning" id="inspectMeaning"></div>
+        <div class="inspect-readings" id="inspectReadings"></div>
+        <div class="inspect-meta" id="inspectMeta"></div>
+      </div>
+    </div>
+
+    <!-- All meanings -->
+    <div class="inspect-section" id="inspectAllMeaningsSection">
+      <div class="inspect-section-label">All meanings</div>
+      <div id="inspectAllMeanings"></div>
+    </div>
+
+    <!-- All readings -->
+    <div class="inspect-section" id="inspectAllReadingsSection">
+      <div class="inspect-section-label">Readings</div>
+      <div id="inspectAllReadings"></div>
+    </div>
+
+    <!-- Radicals -->
+    <div class="inspect-section" id="inspectRadicalsSection">
+      <div class="inspect-section-label">Radicals in this kanji</div>
+      <div id="inspectRadicals"></div>
+    </div>
+
+    <!-- Example words -->
+    <div class="inspect-section" id="inspectExamplesSection">
+      <div class="inspect-section-label">Example words</div>
+      <div id="inspectExamples"></div>
+    </div>
+
+    <!-- Related kanji -->
+    <div class="inspect-section">
+      <div class="inspect-section-label">Related kanji <span style="font-weight:400;color:var(--ink-soft)">(shared radicals)</span></div>
+      <div class="inspect-related" id="inspectRelated"></div>
+    </div>
+
+    <!-- Family actions -->
+    <div id="inspectFamilyRow"></div>
+    <div class="mm-inspect-actions">
+      <button class="btn-primary" style="flex:1" onclick="addInspectedToNewFamily()">Add to new family group</button>
+      <button class="btn-ghost" onclick="addInspectedToBoard()">+ Add to board</button>
+    </div>
+  </div>
+</div>
+
+<!-- Word-node popup: clicking a word node shows the kanji it's made of,
+     rather than the (multi-kanji, not a real KANJI_DATA entry) kanji
+     inspect popup above. -->
+<div class="inspect-overlay" id="wordInspectOverlay" onclick="closeWordInspect(event)">
+  <div class="inspect-card mm-word-card">
+    <button class="inspect-close" onclick="closeWordInspectBtn()">✕</button>
+    <div class="mm-word-hero">
+      <div class="mm-word-text" id="wordInspectWord"></div>
+      <div class="mm-word-reading" id="wordInspectReading"></div>
+      <div class="mm-word-meaning" id="wordInspectMeaning"></div>
+    </div>
+    <div class="inspect-section">
+      <div class="inspect-section-label">Kanji in this word</div>
+      <div class="mm-word-kanji-list" id="wordInspectKanjiList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="kanji_jlpt.js"></script>
+<script src="radical_data.js"></script>
+<script src="kanji_examples.js"></script>
+<script src="kanji_meanings.js"></script>
+<script src="word_data.js"></script>
+<script src="shared.js"></script>
+<script src="firebase_config.js"></script>
+<script src="sync.js"></script>
+<script src="mindmap.js"></script>
+
+  <!-- Settings panel (shared across pages) -->
+  <div class="settings-overlay" id="settingsOverlay" onclick="if(event.target===this)toggleSettings()"></div>
+  <div class="settings-panel" id="settingsPanel">
+    <div class="settings-header">
+      <span class="settings-title">Settings</span>
+      <button class="settings-close" onclick="toggleSettings()">✕</button>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Page zoom</div>
+      <div class="settings-zoom-row">
+        <button class="zoom-btn" onclick="adjustZoom(-10)">−</button>
+        <span class="zoom-value" id="zoomValue">100%</span>
+        <button class="zoom-btn" onclick="adjustZoom(10)">+</button>
+        <button class="zoom-reset" onclick="setZoom(100)">Reset</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Theme</div>
+      <div class="settings-row">
+        <button class="theme-btn active" id="themeLight" onclick="setTheme('light')">☀ Light</button>
+        <button class="theme-btn" id="themeDark"  onclick="setTheme('dark')">☾ Dark</button>
+        <button class="theme-btn" id="themeAuto"  onclick="setTheme('auto')">Auto</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Kanji font</div>
+      <div class="settings-font-row">
+        <select class="settings-font-select" id="settingsFontSelect" onchange="setFont(this.value)">
+          <option value="zen-kurenaido">Handwritten — Zen Kurenaido</option>
+          <option value="zen-antique">Antique — Zen Antique</option>
+          <option value="shippori-mincho">Mincho — Shippori Mincho</option>
+          <option value="kaisei-decol">Kaisei — Kaisei Decol</option>
+          <option value="system">System — Default serif</option>
+        </select>
+        <span class="settings-font-preview" id="settingsFontPreview">字</span>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Cloud sync</div>
+      <div id="syncSignedOut">
+        <p class="sync-desc">Sign in to save your data to the cloud so it's there when you switch computers.</p>
+        <input type="email" id="syncEmail" class="sync-input" placeholder="Email" autocomplete="email">
+        <input type="password" id="syncPassword" class="sync-input" placeholder="Password" autocomplete="current-password">
+        <div class="sync-btn-row">
+          <button class="settings-action-btn" onclick="syncSignIn()">Sign in</button>
+          <button class="settings-action-btn" onclick="syncSignUp()">Create account</button>
+        </div>
+        <button class="sync-link-btn" onclick="syncForgotPassword()">Forgot password?</button>
+      </div>
+      <div id="syncSignedIn" style="display:none">
+        <p class="sync-desc">Signed in as <b id="syncUserEmail"></b></p>
+        <button class="settings-action-btn" onclick="syncPushNow()">☁ Sync now</button>
+        <button class="settings-action-btn settings-danger" onclick="syncSignOut()">Sign out</button>
+      </div>
+      <div class="sync-status" id="syncStatus"></div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-label">Data</div>
+      <button class="settings-action-btn" onclick="if(confirm('Clear the mindmap board? This only clears this board, not your families.'))clearBoard();toggleSettings()">✕ Clear board</button>
+    </div>
+  </div>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js');
+    });
+  }
+</script>
+</body>
+</html>

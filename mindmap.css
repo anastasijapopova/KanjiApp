@@ -1,0 +1,219 @@
+/* ── mindmap.css — infinite board, nodes, edges, add panel ── */
+
+/* Radical chips in the inspect popup are informational-only on this page
+   (clicking one used to open a detail side panel that never got its own
+   styles wired up here) — neutralize the hover affordance so they don't
+   look clickable. */
+.inspect-radical-chip { cursor: default; }
+.inspect-radical-chip:hover { background: var(--radical-bg); transform: none; }
+.inspect-radical-chip:hover .irad-char,
+.inspect-radical-chip:hover .irad-name,
+.inspect-radical-chip:hover .irad-count { color: inherit; }
+
+/* ── Header toolbar ── */
+.mm-toolbar { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.mm-zoom-readout { font-size: 11px; color: var(--ink-soft); min-width: 38px; text-align: center; }
+
+/* ── Page layout ── */
+.mindmap-page { display: flex; height: calc(100vh - 57px); overflow: hidden; position: relative; }
+
+/* ── Add-kanji side panel ── */
+.mm-add-panel {
+  width: 300px; min-width: 300px; border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; background: var(--bg);
+  transform: translateX(-100%); transition: transform 0.2s ease;
+  position: absolute; top: 0; bottom: 0; left: 0; z-index: 50;
+}
+.mm-add-panel.open { transform: translateX(0); position: relative; }
+.mm-add-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.mm-add-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+.mm-add-close { background: transparent; border: none; color: var(--ink-soft); font-size: 13px; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+.mm-add-close:hover { background: var(--surface2); color: var(--ink); }
+
+/* Kanji / Words tabs */
+.mm-add-tabs { display: flex; gap: 6px; padding: 10px 12px 0; flex-shrink: 0; }
+.mm-add-tab {
+  flex: 1; padding: 6px 8px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-md);
+  background: var(--surface); color: var(--ink-soft); font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: border-color .14s, background .14s, color .14s;
+}
+.mm-add-tab:hover { border-color: var(--accent-mid); color: var(--ink); }
+.mm-add-tab.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
+
+.mm-add-search-bar { padding: 10px 12px 0; flex-shrink: 0; }
+.mm-add-search-input { width: 100%; box-sizing: border-box; padding: 7px 10px; border: 1.5px solid var(--border-md); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 13px; }
+.mm-add-search-input:focus { outline: none; border-color: var(--accent-mid); }
+.mm-add-hint { font-size: 10.5px; color: var(--ink-soft); padding: 8px 12px 4px; line-height: 1.4; flex-shrink: 0; }
+
+/* Scrollable area holding both the result grid and (Words tab) the custom-word form */
+.mm-add-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.mm-add-results { padding: 8px 10px 6px; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; align-content: start; }
+
+.mm-result-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 8px 4px 6px; border-radius: 10px; border: 1.5px solid var(--border-md);
+  background: var(--surface); cursor: grab; user-select: none; text-align: center;
+  transition: border-color .14s, background .14s, transform .1s; position: relative;
+}
+.mm-result-card:hover { border-color: var(--accent-mid); background: var(--accent-bg); }
+.mm-result-card.dragging { opacity: .35; }
+.mm-result-card.on-board { opacity: .55; }
+.mm-result-card .mrc-kanji { font-family: var(--font-ja); font-size: 24px; color: var(--ink); line-height: 1; }
+.mm-result-card .mrc-meaning { font-size: 9px; color: var(--ink-soft); margin-top: 3px; max-width: 60px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-result-card .mrc-badge { position: absolute; top: 3px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-mid); }
+.mm-add-no-results { grid-column: 1/-1; text-align: center; padding: 20px 8px; font-size: 12px; color: var(--ink-soft); font-style: italic; }
+
+/* Word result cards — same shape as kanji cards, plus a reading line */
+.mm-result-card.mm-result-word .mrc-kanji { font-size: 18px; white-space: nowrap; }
+.mm-result-card.mm-result-word .mrc-reading { font-size: 9px; color: var(--accent); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60px; }
+
+/* Families tab — one stacked card per saved family (reuses the coloured
+   .family-card.fcN look from the Discover page's own family list, style.css)
+   instead of the kanji/word tabs' small square-tile grid. */
+.mm-add-results.mm-family-list { display: flex; flex-direction: column; gap: 8px; }
+.mm-family-card { cursor: default; }
+.mm-family-card.on-board { opacity: .6; }
+.mm-family-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mm-family-name { font-size: 12.5px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-family-count { font-size: 10px; font-weight: 700; color: var(--ink-soft); background: var(--surface); border-radius: 20px; padding: 1px 7px; flex-shrink: 0; }
+.mm-family-members { font-family: var(--font-ja); font-size: 15px; color: var(--ink); line-height: 1.3; margin-top: 5px; word-break: break-all; }
+.mm-family-add-btn {
+  width: 100%; margin-top: 8px; padding: 6px 8px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-md);
+  background: var(--bg); color: var(--ink); font-size: 11.5px; font-weight: 600; cursor: pointer;
+  transition: border-color .14s, background .14s, color .14s;
+}
+.mm-family-add-btn:hover:not(:disabled) { border-color: var(--accent-mid); background: var(--accent-bg); color: var(--accent); }
+.mm-family-add-btn:disabled { cursor: default; opacity: .7; }
+
+/* Custom word form — pinned below the results inside the scrollable body */
+.mm-add-custom {
+  flex-shrink: 0; margin-top: 4px; padding: 12px; border-top: 1px dashed var(--border);
+  display: flex; flex-direction: column; gap: 7px;
+}
+.mm-add-custom-title { font-size: 10.5px; color: var(--ink-soft); line-height: 1.4; margin-bottom: 2px; }
+
+/* ── Board viewport ── */
+.mm-viewport {
+  flex: 1; position: relative; overflow: hidden;
+  background-color: var(--surface);
+  background-image: radial-gradient(circle, var(--border-md) 1px, transparent 1px);
+  background-size: 26px 26px;
+  cursor: grab;
+  touch-action: none;
+}
+.mm-viewport.panning { cursor: grabbing; }
+.mm-viewport.connecting, .mm-viewport.connecting .mm-node { cursor: crosshair; }
+
+.mm-world { position: absolute; top: 0; left: 0; width: 1px; height: 1px; transform-origin: 0 0; }
+.mm-edges { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.mm-nodes { position: absolute; top: 0; left: 0; width: 1px; height: 1px; }
+
+.mm-empty-hint {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  max-width: 380px; text-align: center; color: var(--ink-soft); font-size: 13px; line-height: 1.5;
+  pointer-events: none; z-index: 1;
+}
+.mm-empty-icon { font-family: var(--font-ja); font-size: 46px; color: var(--border-md); margin-bottom: 8px; }
+.mm-empty-hint strong { color: var(--ink-mid); }
+
+/* Rubber-band selection box (shift-drag on empty canvas). Screen-space,
+   positioned relative to #mmViewport directly — not #mmWorld — so it
+   doesn't need pan/zoom compensation while being drawn. */
+.mm-marquee {
+  position: absolute; z-index: 15; pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1.5px solid var(--accent-mid); border-radius: 3px;
+}
+
+/* ── Nodes ── */
+.mm-node {
+  position: absolute; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 64px; padding: 10px 12px 8px; border-radius: 14px;
+  border: 1.5px solid var(--border-md); background: var(--bg);
+  cursor: grab; user-select: none; box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  transition: border-color .14s, box-shadow .14s;
+}
+.mm-node:hover { border-color: var(--accent-mid); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+.mm-node.dragging { cursor: grabbing; z-index: 20; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.mm-node.connect-target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.mm-node.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent), 0 4px 14px rgba(0,0,0,.12); }
+.mm-node.selected.dragging { box-shadow: 0 0 0 3px var(--accent), 0 6px 20px rgba(0,0,0,.18); }
+.mm-node .mn-kanji { font-family: var(--font-ja); font-size: 32px; color: var(--ink); line-height: 1; }
+.mm-node .mn-meaning { font-size: 10px; color: var(--ink-soft); margin-top: 3px; max-width: 84px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+
+/* Word nodes: multiple kanji held together as one node, plus a reading line.
+   Wider than a kanji node so 2-4 characters don't wrap, and a taller
+   max-width on the meaning since word glosses run longer than single-kanji
+   ones ("today", "next month", etc). */
+.mm-node.mm-node-word { min-width: 84px; padding: 10px 16px 8px; }
+.mm-node .mn-kanji.mn-word { font-size: 26px; white-space: nowrap; }
+.mm-node .mn-reading { font-size: 10.5px; color: var(--accent); margin-top: 2px; white-space: nowrap; }
+.mm-node.mm-node-word .mn-meaning { max-width: 130px; }
+
+/* Small dot indicating this kanji already belongs to a family (colour-matched) */
+.mm-node .mn-fam-dot { position: absolute; top: 6px; right: 8px; width: 7px; height: 7px; border-radius: 50%; }
+.mm-node.fc0 .mn-fam-dot{background:var(--fc0b)} .mm-node.fc1 .mn-fam-dot{background:var(--fc1b)} .mm-node.fc2 .mn-fam-dot{background:var(--fc2b)} .mm-node.fc3 .mn-fam-dot{background:var(--fc3b)} .mm-node.fc4 .mn-fam-dot{background:var(--fc4b)}
+.mm-node.fc5 .mn-fam-dot{background:var(--fc5b)} .mm-node.fc6 .mn-fam-dot{background:var(--fc6b)} .mm-node.fc7 .mn-fam-dot{background:var(--fc7b)} .mm-node.fc8 .mn-fam-dot{background:var(--fc8b)} .mm-node.fc9 .mn-fam-dot{background:var(--fc9b)}
+.mm-node.fc10 .mn-fam-dot{background:var(--fc10b)} .mm-node.fc11 .mn-fam-dot{background:var(--fc11b)} .mm-node.fc12 .mn-fam-dot{background:var(--fc12b)} .mm-node.fc13 .mn-fam-dot{background:var(--fc13b)} .mm-node.fc14 .mn-fam-dot{background:var(--fc14b)}
+.mm-node.fc15 .mn-fam-dot{background:var(--fc15b)} .mm-node.fc16 .mn-fam-dot{background:var(--fc16b)} .mm-node.fc17 .mn-fam-dot{background:var(--fc17b)} .mm-node.fc18 .mn-fam-dot{background:var(--fc18b)} .mm-node.fc19 .mn-fam-dot{background:var(--fc19b)}
+
+.mm-node .mn-del {
+  position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--bg); border: 1.5px solid var(--border-md); color: var(--ink-soft);
+  font-size: 9px; line-height: 1; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; opacity: 0; transition: opacity .14s, border-color .14s, color .14s;
+}
+.mm-node:hover .mn-del { opacity: 1; }
+.mm-node .mn-del:hover { border-color: #c0392b; color: #c0392b; }
+
+.mm-node .mn-handle {
+  position: absolute; bottom: -6px; right: -6px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--bg); cursor: crosshair;
+  opacity: 0; transition: opacity .14s, transform .12s;
+}
+.mm-node:hover .mn-handle { opacity: 1; }
+.mm-node .mn-handle:hover { transform: scale(1.25); }
+
+/* ── Edges ── */
+.mm-edge-line { stroke: var(--ink-soft); stroke-width: 2; fill: none; }
+.mm-edge-hit { stroke: transparent; stroke-width: 16; fill: none; cursor: pointer; pointer-events: stroke; }
+.mm-edge-group:hover .mm-edge-line { stroke: var(--accent-mid); stroke-width: 2.5; }
+.mm-edge-del-bg { fill: var(--bg); stroke: var(--border-md); stroke-width: 1.5; opacity: 0; transition: opacity .12s; }
+.mm-edge-del-x { stroke: var(--ink-soft); stroke-width: 1.6; opacity: 0; transition: opacity .12s; pointer-events: none; }
+.mm-edge-group:hover .mm-edge-del-bg { opacity: 1; cursor: pointer; pointer-events: auto; }
+.mm-edge-group:hover .mm-edge-del-x { opacity: 1; }
+.mm-temp-edge { stroke: var(--accent-mid); stroke-width: 2; stroke-dasharray: 5 4; fill: none; pointer-events: none; }
+
+/* ── Action row inside inspect popup on this page ── */
+.mm-inspect-actions { display: flex; gap: 8px; margin-top: 8px; }
+
+/* ── Word-node popup (clicking a word node) ──
+   A lighter cousin of the kanji inspect popup — reuses .inspect-overlay/
+   .inspect-card/.inspect-close/.inspect-section/.inspect-rel-chip/.irc-k/
+   .irc-m from style.css so it matches the rest of the app, with just its
+   own hero layout (word text is 2-4 characters, not one, so it doesn't fit
+   .inspect-kanji's 80-100px sizing) and a kanji-breakdown list. */
+/* The shared .inspect-overlay (style.css) top-anchors its card — right for
+   the kanji popup, which can get tall enough to need its own scrollbar, but
+   the word popup is always short, so pin it dead-centre instead. */
+#wordInspectOverlay { align-items: center; padding-top: 0; }
+.mm-word-card { width: 300px; }
+.mm-word-hero { text-align: center; margin-bottom: 4px; }
+.mm-word-text { font-family: var(--font-ja); font-size: 44px; color: var(--ink); line-height: 1.15; margin-bottom: 6px; word-break: break-all; }
+.mm-word-reading { font-size: 14px; color: var(--accent); margin-bottom: 4px; }
+.mm-word-meaning { font-size: 16px; font-weight: 600; color: var(--ink); }
+.mm-word-kanji-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mm-word-kanji-list .inspect-rel-chip { cursor: pointer; }
+.mm-word-kana {
+  font-family: var(--font-ja); font-size: 15px; color: var(--ink-soft);
+  padding: 4px 2px; line-height: 1;
+}
+.mm-word-no-kanji { font-size: 12px; color: var(--ink-soft); font-style: italic; }
+
+@media (max-width: 768px) {
+  html, body { overflow: auto !important; }
+  .mindmap-page { height: calc(100vh - 90px); flex-direction: column; }
+  .mm-add-panel { width: 86vw; min-width: 0; z-index: 300; }
+  .mm-toolbar { flex-wrap: wrap; }
+}

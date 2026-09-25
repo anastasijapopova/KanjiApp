@@ -1,6 +1,10 @@
 /* ── Discover view — app.js ── */
 const STORAGE = { families:'kfb_families', queue:'kfb_queue', levels:'kfb_levels' };
-const FAMILY_COLORS = ['fc0','fc1','fc2','fc3','fc4','fc5','fc6','fc7','fc8','fc9'];
+// Full 20-colour palette, matching grid.js/mindmap.js (style.css defines
+// fc0-fc19). This used to stop at fc9, so any family created here past the
+// 10th one would silently repeat colours instead of using the fc10-fc19
+// range families created on the other pages already use.
+const FAMILY_COLORS = ['fc0','fc1','fc2','fc3','fc4','fc5','fc6','fc7','fc8','fc9','fc10','fc11','fc12','fc13','fc14','fc15','fc16','fc17','fc18','fc19'];
 
 let queue=[], currentKanji=null, currentFamily=[], families=[], assignedSet=new Set();
 let dragSrcChar=null;
@@ -21,7 +25,7 @@ function init() {
 function loadFromStorage() {
   try {
     families = JSON.parse(localStorage.getItem(STORAGE.families)||'[]');
-    families.forEach((f,i) => { if (!f.color) f.color = FAMILY_COLORS[i%10]; });
+    families.forEach((f,i) => { if (!f.color) f.color = FAMILY_COLORS[i%FAMILY_COLORS.length]; });
     assignedSet = new Set();
     families.forEach(f => f.members.forEach(k => assignedSet.add(k)));
   } catch(e) { families=[]; assignedSet=new Set(); }
@@ -202,7 +206,7 @@ function commitFamily(members, unique) {
   const ms=new Set(members); let merged=[...members]; const rm=[];
   families.forEach((f,i) => { if (f.members.some(k=>ms.has(k))) { merged=[...new Set([...merged,...f.members])]; rm.push(i); } });
   for (let i=rm.length-1;i>=0;i--) families.splice(rm[i],1);
-  families.push({ members:merged, unique, color:FAMILY_COLORS[families.length%10] });
+  families.push({ members:merged, unique, color:FAMILY_COLORS[families.length%FAMILY_COLORS.length] });
   merged.forEach(k => assignedSet.add(k)); persist();
   queue = queue.filter(k => !assignedSet.has(k.k)); saveQueue();
   showToast(unique ? 'Marked as unique' : `Family of ${merged.length} saved`);
